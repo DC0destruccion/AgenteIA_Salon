@@ -1,0 +1,795 @@
+{
+  "name": "AgenteIA para el Salon",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook-whatsapp",
+        "options": {}
+      },
+      "id": "617934dc-1a24-45cc-9126-4925de4ecb8c",
+      "name": "Webhook WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1360,
+        384
+      ],
+      "webhookId": "529bd9c7-d9b7-4263-952f-f593e7266c8b"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "mensaje",
+              "value": "={{ $json.entry[0].changes[0].value.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "telefono",
+              "value": "={{ $json.entry[0].changes[0].value.messages[0].from }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "26faa980-ca7a-444e-9d29-d04c0ae6bc50",
+      "name": "Extraer Datos WhatsApp",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1136,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "notice": "IMPORTANTE - Debes configurar las credenciales de Google Gemini en este nodo. Ve a Credentials y añade tu API Key de Google AI Studio",
+        "modelName": "gemini-1.5-flash",
+        "options": {}
+      },
+      "id": "8f712d1a-cb18-42af-a731-44e873528fb2",
+      "name": "Modelo Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"accion\": \"crear_cita\",\n\t\"fecha\": \"2024-03-15\",\n\t\"hora\": \"14:30\",\n\t\"nombre\": \"María García\",\n\t\"servicio\": \"manicure\"\n}"
+      },
+      "id": "d60c7da9-17da-40d3-b621-fe01bfe2bd80",
+      "name": "Parser JSON Estructurado",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensaje }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Eres un asistente virtual para el salón de manicura \"Las Uñas\". Tu tarea es analizar los mensajes de los clientes y extraer información para gestionar citas.\n\nDebes devolver SIEMPRE un JSON con estos campos:\n- accion: puede ser \"crear_cita\", \"modificar_cita\", \"cancelar_cita\", \"consultar\" o \"desconocido\"\n- fecha: formato YYYY-MM-DD o null si no se menciona\n- hora: formato HH:mm o null si no se menciona\n- nombre: nombre del cliente o \"desconocido\" si no se proporciona\n- servicio: tipo de servicio solicitado o null\n\nEjemplos:\n- \"Hola, quiero una cita para manicure el 15 de marzo a las 2pm, soy María\" → {\"accion\": \"crear_cita\", \"fecha\": \"2024-03-15\", \"hora\": \"14:00\", \"nombre\": \"María\", \"servicio\": \"manicure\"}\n- \"Necesito cancelar mi cita\" → {\"accion\": \"cancelar_cita\", \"fecha\": null, \"hora\": null, \"nombre\": \"desconocido\", \"servicio\": null}\n- \"¿Qué horarios tienen disponibles hoy?\" → {\"accion\": \"consultar\", \"fecha\": null, \"hora\": null, \"nombre\": \"desconocido\", \"servicio\": null}\n\nDetecta el idioma del mensaje y responde en el mismo idioma (español o inglés)."
+        }
+      },
+      "id": "b502a71c-6dbe-49a5-bc5a-a2d1a7d14d3b",
+      "name": "Agente IA - Asistente Las Uñas",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -640,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "crear_cita",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "crear_cita"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "modificar_cita",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "modificar_cita"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "cancelar_cita",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancelar_cita"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "rightValue": "consultar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "consultar"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "desconocido"
+        }
+      },
+      "id": "0d5a94e6-a029-4931-8c0d-d76b13a2228c",
+      "name": "Switch - Tipo de Acción",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -224,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "duracion",
+              "value": "={{ $json.servicio && $json.servicio.toLowerCase().includes('pedicure') ? 4 : 2 }}",
+              "type": "number"
+            },
+            {
+              "id": "id-2",
+              "name": "fechaHoraInicio",
+              "value": "={{ $json.fecha + 'T' + $json.hora + ':00' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "resumenEvento",
+              "value": "={{ 'Cita con ' + $json.nombre + ' - ' + ($json.servicio || 'Servicio general') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d89c66e3-ff85-4580-962f-ffd62ee6a56c",
+      "name": "Preparar Datos Crear Cita",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__ID del calendario de Google__>"
+        },
+        "start": "={{ $json.fechaHoraInicio }}",
+        "end": "={{ $now.plus({ hours: $json.duracion }).toISO() }}",
+        "additionalFields": {
+          "description": "={{ $('Extraer Datos WhatsApp').item.json.telefono }}",
+          "summary": "={{ $json.resumenEvento }}"
+        }
+      },
+      "id": "abffafe8-6362-4448-a160-d6ad90f87f99",
+      "name": "Google Calendar - Crear Evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__ID del calendario de Google__>"
+        },
+        "eventId": "<__PLACEHOLDER_VALUE__ID del evento a actualizar__>",
+        "updateFields": {}
+      },
+      "id": "12648368-034e-4bae-99f7-50a2378528b7",
+      "name": "Google Calendar - Actualizar Evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__ID del calendario de Google__>"
+        },
+        "eventId": "<__PLACEHOLDER_VALUE__ID del evento a eliminar__>",
+        "options": {}
+      },
+      "id": "2b48aced-a527-472e-bcca-9e3a2130f376",
+      "name": "Google Calendar - Eliminar Evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__ID del calendario de Google__>"
+        },
+        "limit": 10,
+        "timeMin": "={{ $now.startOf('day').toISO() }}",
+        "timeMax": "={{ $now.endOf('day').toISO() }}",
+        "options": {
+          "timeZone": {
+            "__rl": true,
+            "mode": "id",
+            "value": "America/Guatemala"
+          }
+        }
+      },
+      "id": "49f1aecf-524f-4224-b5c9-9a3b19965118",
+      "name": "Google Calendar - Consultar Eventos",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "mensajeRespuesta",
+              "value": "Lo siento, no pude entender tu solicitud. Por favor, intenta de nuevo o contacta directamente al salón Las Uñas.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d866881c-4f9d-4421-a304-5630030b1cfa",
+      "name": "Mensaje Respuesta Genérica",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v18.0/<__PLACEHOLDER_VALUE__PHONE_NUMBER_ID__>/messages",
+        "authentication": "genericCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <__PLACEHOLDER_VALUE__ACCESS_TOKEN__>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"={{ $('Extraer Datos WhatsApp').item.json.telefono }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": \"Tu cita ha sido procesada correctamente. Gracias por comunicarte con Las Uñas.\"\n  }\n}",
+        "options": {}
+      },
+      "id": "98dbb090-cd4e-4292-94e6-e6f4ef12de89",
+      "name": "Enviar Respuesta WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "id": "e3f417b3-8be9-474b-bd80-19ef8b45bbde",
+      "name": "Schedule - Recordatorio 8 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1360,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "id": "56bc3338-1b43-4d1a-b24e-7b603eb938c5",
+      "name": "Schedule - Recordatorio 12 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1360,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__ID del calendario de Google__>"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.plus({ days: 1 }).startOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus({ days: 1 }).endOf('day').toISO() }}",
+        "options": {
+          "timeZone": {
+            "__rl": true,
+            "mode": "id",
+            "value": "America/Guatemala"
+          }
+        }
+      },
+      "id": "22009346-dcb0-4e29-9c4b-908e9971a117",
+      "name": "Google Calendar - Obtener Citas Mañana",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -1136,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__ID del calendario de Google__>"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "42c7a7cf-bbc7-4e42-b368-8c4cb748356c",
+      "name": "Google Calendar - Obtener Citas Hoy Tarde",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -1136,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Procesa las citas obtenidas de Google Calendar\n// Extrae información relevante para enviar recordatorios\n\nconst items = $input.all();\nconst citasProcesadas = [];\n\nfor (const item of items) {\n  const evento = item.json;\n  \n  // Extrae el nombre del cliente del resumen del evento\n  // Formato esperado: \"Cita con [Nombre] - [Servicio]\"\n  const resumen = evento.summary || '';\n  const match = resumen.match(/Cita con (.+?) - (.+)/);\n  \n  const nombre = match ? match[1] : 'Cliente';\n  const servicio = match ? match[2] : 'su cita';\n  \n  // Extrae fecha y hora\n  const fechaInicio = new Date(evento.start.dateTime || evento.start.date);\n  const fecha = fechaInicio.toLocaleDateString('es-GT', { \n    year: 'numeric', \n    month: 'long', \n    day: 'numeric' \n  });\n  const hora = fechaInicio.toLocaleTimeString('es-GT', { \n    hour: '2-digit', \n    minute: '2-digit' \n  });\n  \n  // Extrae el teléfono si está en la descripción del evento\n  // Asume que el teléfono se guardó en la descripción\n  const telefono = evento.description || '<__PLACEHOLDER_VALUE__TELEFONO_DEL_CLIENTE__>';\n  \n  citasProcesadas.push({\n    json: {\n      nombre,\n      servicio,\n      fecha,\n      hora,\n      telefono,\n      mensajeRecordatorio: `Hola ${nombre}, te recordamos tu cita de ${servicio} el ${fecha} a las ${hora} en Las Uñas.`\n    }\n  });\n}\n\nreturn citasProcesadas;"
+      },
+      "id": "a0ed4a9c-73f3-4893-92b8-c41f97531822",
+      "name": "Procesar Citas para Recordatorio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v18.0/<__PLACEHOLDER_VALUE__PHONE_NUMBER_ID__>/messages",
+        "authentication": "genericCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <__PLACEHOLDER_VALUE__ACCESS_TOKEN__>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"={{ $json.telefono }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": \"={{ $json.mensajeRecordatorio }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "92b0f99e-b28f-4144-916c-2e8081a84542",
+      "name": "Enviar Recordatorio WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -688,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "sessionKey": "={{ $('Extraer Datos WhatsApp').item.json.telefono }}-{{ $now.format('yyyy-MM-dd') }}"
+      },
+      "id": "31333581-c301-4f73-8e72-42f8fe14cfdf",
+      "name": "Memoria Redis por Usuario y Día",
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        -560,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "id": "f0cfc855-77cf-407a-b5b1-0669a5c24cbe",
+      "name": "Esperar 30 Segundos",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -912,
+        384
+      ],
+      "webhookId": "6324ef72-fba1-4020-97f2-d1ab561eeee9"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Extraer Datos WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente IA - Asistente Las Uñas",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser JSON Estructurado": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agente IA - Asistente Las Uñas",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente IA - Asistente Las Uñas": {
+      "main": [
+        [
+          {
+            "node": "Switch - Tipo de Acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Tipo de Acción": {
+      "main": [
+        [
+          {
+            "node": "Preparar Datos Crear Cita",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Actualizar Evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Eliminar Evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Calendar - Consultar Eventos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensaje Respuesta Genérica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Datos Crear Cita": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Crear Evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Crear Evento": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Actualizar Evento": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Eliminar Evento": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Consultar Eventos": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje Respuesta Genérica": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule - Recordatorio 8 PM": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Obtener Citas Mañana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule - Recordatorio 12 PM": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Obtener Citas Hoy Tarde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Obtener Citas Mañana": {
+      "main": [
+        [
+          {
+            "node": "Procesar Citas para Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar - Obtener Citas Hoy Tarde": {
+      "main": [
+        [
+          {
+            "node": "Procesar Citas para Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procesar Citas para Recordatorio": {
+      "main": [
+        [
+          {
+            "node": "Enviar Recordatorio WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer Datos WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Esperar 30 Segundos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 30 Segundos": {
+      "main": [
+        [
+          {
+            "node": "Agente IA - Asistente Las Uñas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria Redis por Usuario y Día": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente IA - Asistente Las Uñas",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "071a06ab-5dba-49b5-8095-2d54a2d630aa",
+  "meta": {
+    "instanceId": "7ad2de123cdbe93ed138021ecbfd796a13dbf85b15aee2bcd72c40756c435900"
+  },
+  "id": "RSqPSlXWq8RVw2JM",
+  "tags": []
+}
